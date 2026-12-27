@@ -1,0 +1,12 @@
+import { defineConfig } from 'wxt';
+
+export default defineConfig({
+  manifest: {
+    name: 'WA Transcriber',
+    description: 'Transcripción local de audios de WhatsApp Web. Sin API externa.',
+    version: '0.1.0',
+    permissions: ['storage'],
+    host_permissions: ['https://web.whatsapp.com/*'],
+    action: { default_title: 'WA Transcriber' },
+  },
+});
