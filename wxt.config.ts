@@ -1,6 +1,7 @@
 import { defineConfig } from 'wxt';
 
 export default defineConfig({
+  srcDir: 'src',
   manifest: {
     name: 'WA Transcriber',
     description: 'Transcripción local de audios de WhatsApp Web. Sin API externa.',
