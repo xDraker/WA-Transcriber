@@ -28,7 +28,7 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(`chrome-extension://${id}/popup.html`);
-  assert.match(await page.locator('main').innerText(), /Motor local: pendiente de integrar/);
+  assert.match(await page.locator('main').innerText(), /Detección de notas de voz: en pruebas/);
   const manifest = await page.evaluate(() => chrome.runtime.getManifest());
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.name, 'WA Transcriber');

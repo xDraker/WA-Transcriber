@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Fixture de notas de voz</title><link rel="icon" href="data:,"></head><body>
+<div id="other"><div data-id="OUTSIDE001"><div role="slider"></div><span data-icon="ptt-status"></span></div></div>
+<main id="main">
+  <div data-id="INCOMING01" class="message-in"><div class="player"><button class="native" aria-label="Reproducir mensaje de voz">play</button><div role="slider"></div><span data-icon="ptt-status"></span></div><time>05:00</time></div>
+  <div data-id="true_room@g.us_OUTGOING01" class="message-out"><div class="player"><button class="native" aria-label="Download voice message">download</button><div role="slider"></div><span data-icon="ptt-status"></span></div><time>05:01</time></div>
+  <div data-id="FALLBACK01"><div class="player"><button class="native" aria-label="Descargar mensaje de voz">download</button><div role="slider"></div></div></div>
+  <div data-id="NOTVOICE01"><div role="slider" aria-label="Volume"></div></div>
+  <div data-id="QUOTED0001"><div data-id="NESTED0001"><div role="slider"></div><span data-icon="ptt-status"></span></div><p>Texto simulado</p></div>
+  <div data-id="invalid id"><div role="slider"></div><span data-icon="ptt-status"></span></div>
+  <div data-id="INCOMING01" id="duplicate"><div role="slider"></div><span data-icon="ptt-status"></span></div>
+</main>
+<script>
+window.nativeClicks = 0;
+window.bubbleClicks = 0;
+window.playCalls = 0;
+HTMLMediaElement.prototype.play = function() { window.playCalls++; return Promise.resolve(); };
+document.addEventListener('click', e => { if (e.target.closest('.native')) window.nativeClicks++; if (e.target.closest('#main')) window.bubbleClicks++; });
+</script>
+</body></html>
