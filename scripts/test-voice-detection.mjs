@@ -40,12 +40,12 @@ try {
   assert.equal(await page.locator('[data-id="INCOMING01"]').first().locator('.bubble > time + ' + control).count(), 1);
   for (const theme of ['light','dark']) {
     await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
-    for (const width of [240,344,768]) {
+    for (const width of [240,344,360,768]) {
       await page.setViewportSize({ width, height: 800 });
       const geometries = await page.evaluate(selector => [...document.querySelectorAll('.bubble > '+selector)].map(host => {
         const scope=host.parentElement, button=host.shadowRoot.querySelector('button'), status=host.shadowRoot.querySelector('p');
         const rect=button.getBoundingClientRect(), duration=scope.querySelector('.duration').getBoundingClientRect(), time=scope.querySelector('time').getBoundingClientRect();
-        return {top:rect.top,durationBottom:duration.bottom,timeBottom:time.bottom,height:rect.height,
+        return {top:rect.top,bottom:rect.bottom,durationBottom:duration.bottom,timeTop:time.top,timeBottom:time.bottom,height:rect.height,buttonRight:rect.right,timeLeft:time.left,
           contained:rect.left>=scope.getBoundingClientRect().left && rect.right<=scope.getBoundingClientRect().right,
           color:getComputedStyle(button).color,bubbleColor:getComputedStyle(scope).color,
           background:getComputedStyle(button).backgroundColor,border:getComputedStyle(button).borderTopColor,
@@ -54,7 +54,7 @@ try {
       }),control);
       assert.equal(geometries.length,2);
       for(const g of geometries){
-        assert.ok(g.top>=Math.max(g.durationBottom,g.timeBottom), JSON.stringify(g));
+        assert.ok(g.top>=g.durationBottom && (g.top>=g.timeBottom || g.bottom<=g.timeTop || g.buttonRight<=g.timeLeft), JSON.stringify(g));
         assert.ok(g.contained&&g.height>=30&&g.height<=36);
         assert.equal(g.color,g.bubbleColor);
         assert.notEqual(g.background,'rgba(0, 0, 0, 0)');
@@ -154,8 +154,42 @@ try {
     });db.close();
   });
   await action.click();
-  await page.waitForFunction(selector=>/búsqueda extensa|tiempo permitido/.test(document.querySelector(selector).shadowRoot.querySelector('p').textContent),control);
+  await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('forma segura'),control);
+  const diagnostic=controls.first().getByRole('button',{name:'Detalles técnicos'});
+  await diagnostic.click();
+  await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('pre').textContent.includes('message:'),control);
+  assert.equal(await controls.first().locator('pre').innerText(),'message: (sin keyPath)\n(sin índices)');
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    for(const width of [240,344,360,768]){
+      await page.setViewportSize({width,height:800});
+      const g=await page.evaluate(selector=>{
+        const host=document.querySelector('.message-in '+selector);
+        const details=host.shadowRoot.querySelector('pre').getBoundingClientRect();
+        const time=host.parentElement.querySelector('time').getBoundingClientRect();
+        return {detailsBottom:details.bottom,timeTop:time.top};
+      },control);
+      assert.ok(g.detailsBottom+4<=g.timeTop,JSON.stringify(g));
+    }
+  }
   await action.click();
+  // Long status above a native bottom-anchored timestamp.
+  await sent.click();
+  await page.waitForFunction(selector=>document.querySelectorAll(selector)[1].shadowRoot.querySelector('p').textContent.includes('formato Ogg/Opus'),control);
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    for(const width of [240,344,360,768]){
+      await page.setViewportSize({width,height:800});
+      const g=await page.evaluate(selector=>{
+        const host=document.querySelector('.message-out '+selector);
+        const status=host.shadowRoot.querySelector('p').getBoundingClientRect();
+        const time=host.parentElement.querySelector('time').getBoundingClientRect();
+        return {statusBottom:status.bottom,timeTop:time.top,statusRight:status.right,bubbleRight:host.parentElement.getBoundingClientRect().right};
+      },control);
+      assert.ok(g.statusBottom+4<=g.timeTop && g.statusRight<=g.bubbleRight,JSON.stringify(g));
+    }
+  }
+  await sent.click();
   assert.deepEqual(await page.evaluate(() => [window.nativeClicks, window.bubbleClicks, window.playCalls]), [0, 0, 0]);
   // Adding a rendered row and unrelated child changes does not duplicate controls.
   await page.evaluate(() => {

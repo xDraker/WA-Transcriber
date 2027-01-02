@@ -14,7 +14,9 @@ const FULL_ID = /^(?:true|false)_[^\s_]+_[A-Za-z0-9]{8,128}$/;
 const BARE_ID = /^[A-Za-z0-9]{8,128}$/;
 const HASH = /^[A-Za-z0-9+/]{43}=$/;
 
-export class CacheUnavailable extends Error {}
+export class CacheUnavailable extends Error {
+  constructor(message: string, readonly schemaDiagnostic = false) { super(message); }
+}
 export const cacheKeyFor = (hash: string) =>
   'https://_media_cache_v2_.whatsapp.com/' + CACHE_NAME + '_' + encodeURIComponent(hash);
 
@@ -63,8 +65,8 @@ export async function resolveCachedHash(id: string): Promise<string> {
       const store = tx.objectStore(STORE);
       let result: string | undefined;
       let error: Error | undefined;
-      const fail = (message: string) => { error = new CacheUnavailable(message); tx.abort(); };
-      const timer = setTimeout(() => fail('La búsqueda local excedió el tiempo permitido.'), WAIT_MS);
+      const fail = (message: string, diagnostic = false) => { error = new CacheUnavailable(message, diagnostic); tx.abort(); };
+      const timer = setTimeout(() => fail('No se pudo localizar el audio de forma segura.', true), WAIT_MS);
       tx.oncomplete = () => { clearTimeout(timer); result ? resolve(result) : reject(error ?? new CacheUnavailable('No hay registro local de este audio.')); };
       tx.onabort = tx.onerror = () => { clearTimeout(timer); reject(error ?? new CacheUnavailable('Error de lectura del almacenamiento local.')); };
       const read = (key: IDBValidKey, next?: () => void) => {
@@ -81,7 +83,7 @@ export async function resolveCachedHash(id: string): Promise<string> {
         req.onsuccess = () => {
           const cursor = req.result;
           if (!cursor) { if (match) read(match); return; }
-          if (++count > MAX_KEYS) { fail('No se pudo identificar el audio sin una búsqueda extensa.'); return; }
+          if (++count > MAX_KEYS) { fail('No se pudo localizar el audio de forma segura.', true); return; }
           const key = cursor.primaryKey;
           if (typeof key === 'string' && FULL_ID.test(key) && key.endsWith('_' + id)) {
             if (match) { fail('Hay más de un registro local para este audio.'); return; }
@@ -133,3 +135,25 @@ export async function recoverCachedVoice(id: string): Promise<ArrayBuffer> {
 }
 
 export const cachedVoiceSource: AudioSource = { name: 'whatsapp-cache', getAudio: recoverCachedVoice };
+
+/** On explicit request, show only schema descriptors, never keys or values. */
+export async function describeMessageSchema(): Promise<string> {
+  const db = await existingDb();
+  try {
+    if (!db.objectStoreNames.contains(STORE)) return 'Almacén message no disponible.';
+    const store = db.transaction(STORE, 'readonly').objectStore(STORE);
+    const clean = (value: string | string[] | null): string => {
+      const parts = Array.isArray(value) ? value : [value];
+      return parts.map(part => part === null ? '(sin keyPath)' :
+        /^[A-Za-z_][A-Za-z0-9_.-]{0,79}$/.test(part) ? part : '(nombre no estándar)').join(', ');
+    };
+    const lines = ['message: ' + clean(store.keyPath)];
+    for (const name of Array.from(store.indexNames).slice(0, 30)) {
+      const index = store.index(name);
+      lines.push(clean(name) + ': ' + clean(index.keyPath) + (index.unique ? ' [único]' : ''));
+    }
+    if (!store.indexNames.length) lines.push('(sin índices)');
+    if (store.indexNames.length > 30) lines.push('(hay más índices)');
+    return lines.join('\n');
+  } finally { db.close(); }
+}

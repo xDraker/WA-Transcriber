@@ -1,5 +1,5 @@
 /** DOM-only discovery. IDs stay in memory; no audio or message text is read. */
-import { cachedVoiceSource, CacheUnavailable } from './cached-voice';
+import { cachedVoiceSource, CacheUnavailable, describeMessageSchema } from './cached-voice';
 
 const ROW = '[data-id]';
 const CONTROL = 'data-wa-transcriber-control';
@@ -92,7 +92,7 @@ function findControlLane(row: HTMLElement, player: HTMLElement | null): HTMLElem
 
 let cacheBusy = false;
 
-function makeControl(doc: Document, id: string): HTMLElement {
+function makeControl(doc: Document, id: string, row: HTMLElement): HTMLElement {
   const host = doc.createElement('div');
   host.setAttribute(CONTROL, '');
   const shadow = host.attachShadow({ mode: 'open' });
@@ -111,7 +111,10 @@ function makeControl(doc: Document, id: string): HTMLElement {
     button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     svg { inline-size: 16px; block-size: 16px; flex: none; }
     p { font: inherit; font-size: 12px; line-height: 1.3; color: inherit;
-      margin: 2px 0 4px; overflow-wrap: anywhere; }
+      margin: 6px 0 4px; overflow-wrap: anywhere; }
+    .diagnostic-button { font-size: 12px; min-block-size: 30px; }
+    pre { font: 12px/1.4 monospace; margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    [hidden] { display: none !important; }
   `;
   const button = doc.createElement('button');
   button.type = 'button';
@@ -133,6 +136,44 @@ function makeControl(doc: Document, id: string): HTMLElement {
   status.id = 'transcription-status';
   status.setAttribute('role', 'status');
   status.hidden = true;
+  const diagnostic = doc.createElement('button');
+  diagnostic.type = 'button';
+  diagnostic.className = 'diagnostic-button';
+  diagnostic.textContent = 'Detalles técnicos';
+  diagnostic.hidden = true;
+  const details = doc.createElement('pre');
+  details.id = 'schema-details';
+  details.hidden = true;
+  diagnostic.setAttribute('aria-controls', details.id);
+  diagnostic.setAttribute('aria-expanded', 'false');
+  details.setAttribute('aria-live', 'polite');
+  // Native timestamps may be anchored to the bubble's bottom edge.
+  // Reserve our own space without moving or editing native nodes.
+  const reserveTimestamp = () => {
+    if (status.hidden) { host.style.paddingBlockEnd = ''; return; }
+    let minimum = 24;
+    for (const child of row.querySelectorAll<HTMLElement>('*')) {
+      if (child === host || child.contains(host) || host.contains(child)) continue;
+      const css = doc.defaultView?.getComputedStyle(child);
+      if (css?.position === 'absolute' && css.bottom !== 'auto') {
+        const height = child.getBoundingClientRect().height;
+        if (height > 0 && height <= 64) minimum = Math.max(minimum, Math.ceil(height) + 10);
+      }
+    }
+    host.style.paddingBlockEnd = minimum + 'px';
+  };
+  diagnostic.addEventListener('click', async event => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!details.hidden) { details.hidden = true; details.textContent = ''; diagnostic.setAttribute('aria-expanded', 'false'); return; }
+    diagnostic.disabled = true;
+    details.hidden = false;
+    diagnostic.setAttribute('aria-expanded', 'true');
+    details.textContent = 'Consultando estructura local…';
+    try { details.textContent = await describeMessageSchema(); }
+    catch { details.textContent = 'No se pudo consultar la estructura local.'; }
+    finally { diagnostic.disabled = false; reserveTimestamp(); }
+  });
   button.setAttribute('aria-controls', status.id);
   button.setAttribute('aria-expanded', 'false');
   button.addEventListener('click', async event => {
@@ -141,10 +182,16 @@ function makeControl(doc: Document, id: string): HTMLElement {
     if (!status.hidden) {
       status.hidden = true;
       status.textContent = '';
+      diagnostic.hidden = true;
+      diagnostic.setAttribute('aria-expanded', 'false');
+      details.hidden = true;
+      details.textContent = '';
+      reserveTimestamp();
       button.setAttribute('aria-expanded', 'false');
       return;
     }
     status.hidden = false;
+    reserveTimestamp();
     button.setAttribute('aria-expanded', 'true');
     if (cacheBusy) { status.textContent = 'Hay otra comprobación en curso. Intenta nuevamente.'; return; }
     cacheBusy = true;
@@ -156,15 +203,17 @@ function makeControl(doc: Document, id: string): HTMLElement {
       status.textContent = audio ? 'Audio local verificado. Transcripción pendiente.' : 'Audio no disponible en la caché local.';
     } catch (error) {
       status.textContent = error instanceof CacheUnavailable ? error.message : 'No se pudo comprobar el audio local.';
+      diagnostic.hidden = !(error instanceof CacheUnavailable && error.schemaDiagnostic);
     } finally {
       cacheBusy = false;
       button.disabled = false;
+      reserveTimestamp();
     }
   });
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
     host.addEventListener(type, event => event.stopPropagation());
   }
-  shadow.append(style, button, status);
+  shadow.append(style, button, status, diagnostic, details);
   return host;
 }
 
@@ -198,7 +247,7 @@ export function observeVoiceNotes(doc: Document): () => void {
     }
     for (const note of notes) {
       if (mounted.has(note.row)) continue;
-      const host = makeControl(doc, note.id);
+      const host = makeControl(doc, note.id, note.row);
       const lane = findControlLane(note.row, note.player);
       // Append after the lane's native children, so a duration adjacent to
       // the player is not separated from its controls. Account for controls
