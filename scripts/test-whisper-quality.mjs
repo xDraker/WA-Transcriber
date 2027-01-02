@@ -125,10 +125,14 @@ try {
       await page.locator('#cancel').click();
       assert.match(await page.locator('#status').innerText(),/cancelada/);
       assert.equal(await page.locator('#result-panel').isVisible(),false);
-      assert.ok(await run(...fixtures[0],'auto')<=results.base[0]);
+      // Auto must preserve the same Small quality with detected Spanish,
+      // not beat a different model on this single short clip.
+      assert.equal(await run(...fixtures[0],'auto'),results.small[0]);
     }
   }
-  assert.ok(results.small.reduce((a,b)=>a+b,0)<results.base.reduce((a,b)=>a+b,0),'Small must improve the aggregate Spanish synthetic word error count');
+  const baseTotal=results.base.reduce((a,b)=>a+b,0),smallTotal=results.small.reduce((a,b)=>a+b,0);
+  assert.ok(smallTotal<=baseTotal*0.75,'Small must reduce the aggregate Spanish synthetic word error count by at least 25%');
+  assert.ok(results.small[1]<results.base[1]&&results.small[2]<results.base[2],'Small must improve the two demanding synthetic Spanish clips');
   assert.deepEqual(unexpected,[],'No external HTTP inference or unlisted model requests');
   console.log('Base y Small, comparación real WASM, preferencias, cancelación, recarga sin conexión y cero solicitudes externas no previstas:',results);
 }finally{await context?.close();await rm(profile,{recursive:true,force:true});}
