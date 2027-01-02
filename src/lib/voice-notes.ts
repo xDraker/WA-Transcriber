@@ -1,4 +1,6 @@
 /** DOM-only discovery. IDs stay in memory; no audio or message text is read. */
+import { recoverPlayerAudio, LocalAudioUnavailable } from './local-audio';
+
 const ROW = '[data-id]';
 const CONTROL = 'data-wa-transcriber-control';
 const PROGRESS = '[role="slider"]';
@@ -88,7 +90,9 @@ function findControlLane(row: HTMLElement, player: HTMLElement | null): HTMLElem
   return bubble ?? lane ?? row;
 }
 
-function makeControl(doc: Document): HTMLElement {
+let localCheckBusy = false;
+
+function makeControl(doc: Document, note: VoiceNote): HTMLElement {
   const host = doc.createElement('div');
   host.setAttribute(CONTROL, '');
   const shadow = host.attachShadow({ mode: 'open' });
@@ -107,7 +111,8 @@ function makeControl(doc: Document): HTMLElement {
     button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     svg { inline-size: 16px; block-size: 16px; flex: none; }
     p { font: inherit; font-size: 12px; line-height: 1.3; color: inherit;
-      margin: 2px 0 4px; overflow-wrap: anywhere; }
+      margin: 6px 0 4px; overflow-wrap: anywhere; }
+    [hidden] { display: none !important; }
   `;
   const button = doc.createElement('button');
   button.type = 'button';
@@ -131,13 +136,47 @@ function makeControl(doc: Document): HTMLElement {
   status.hidden = true;
   button.setAttribute('aria-controls', status.id);
   button.setAttribute('aria-expanded', 'false');
-  button.addEventListener('click', event => {
+  const reserveTime = () => {
+    if (status.hidden) { host.style.paddingBlockEnd = ''; return; }
+    let space = 24;
+    for (const child of note.row.querySelectorAll<HTMLElement>('*')) {
+      if (child === host || child.contains(host) || host.contains(child)) continue;
+      const css = doc.defaultView?.getComputedStyle(child);
+      if (css?.position === 'absolute' && css.bottom !== 'auto') {
+        const height = child.getBoundingClientRect().height;
+        if (height > 0 && height <= 64) space = Math.max(space, Math.ceil(height) + 10);
+      }
+    }
+    host.style.paddingBlockEnd = space + 'px';
+  };
+  button.addEventListener('click', async event => {
     event.preventDefault();
     event.stopPropagation();
-    // No capture and no playback until the local engine is implemented.
-    status.hidden = !status.hidden;
-    status.textContent = status.hidden ? '' : 'Transcripción local pendiente.';
-    button.setAttribute('aria-expanded', String(!status.hidden));
+    if (!status.hidden) {
+      status.hidden = true;
+      status.textContent = '';
+      button.setAttribute('aria-expanded', 'false');
+      reserveTime();
+      return;
+    }
+    status.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    reserveTime();
+    if (localCheckBusy) { status.textContent = 'Hay otra comprobación en curso. Intenta nuevamente.'; return; }
+    localCheckBusy = true;
+    button.disabled = true;
+    status.textContent = 'Comprobando audio local…';
+    try {
+      await recoverPlayerAudio(note.row, note.id, note.player);
+      status.textContent = 'Audio Ogg/Opus local disponible en el reproductor. Motor pendiente.';
+    } catch (error) {
+      status.textContent = (error instanceof LocalAudioUnavailable ? error.message : 'No se pudo comprobar el audio local.') +
+        ' Puedes elegir un archivo manual en la extensión.';
+    } finally {
+      localCheckBusy = false;
+      button.disabled = false;
+      reserveTime();
+    }
   });
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
     host.addEventListener(type, event => event.stopPropagation());
@@ -176,7 +215,7 @@ export function observeVoiceNotes(doc: Document): () => void {
     }
     for (const note of notes) {
       if (mounted.has(note.row)) continue;
-      const host = makeControl(doc);
+      const host = makeControl(doc, note);
       const lane = findControlLane(note.row, note.player);
       // Append after the lane's native children, so a duration adjacent to
       // the player is not separated from its controls. Account for controls

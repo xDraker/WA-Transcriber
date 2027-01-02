@@ -43,3 +43,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+## PR-04 — Referencias consultadas
+
+- Philipp Michalik, [transcribe-wa-web b5dcc24](https://github.com/xx-pm/transcribe-wa-web/tree/b5dcc24324848209ec1758e80533785944d50f66), `src/whatsapp/dom.ts` y `src/whatsapp/page-bridge.ts` (MIT): alternativa de elemento audio con blob en la fila. Se descartaron mecanismos internos de descarga/descifrado y acceso a modelos de mensajes.
+- Ayaz Alam, [whatsapp-voice-note-transcriber 534a318](https://github.com/ayazalam/whatsapp-voice-note-transcriber/tree/534a318d33a8899dad954dedb134690728b3826c), `content.js` y `page-hook.js` (MIT): lectura del src del audio de una fila; se descartó interceptar reproducción/captura, reabrir audio vía puente y transcripción externa.
+
+Implementación propia, sin copiar código; se conservan los avisos MIT de referencias previas. No hay servicios de transcripción externos ni captura activa.

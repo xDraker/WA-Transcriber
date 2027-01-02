@@ -10,8 +10,16 @@
     <main>
       <h1>WA Transcriber</h1>
       <p>Transcripción de notas de voz de WhatsApp Web con IA local.</p>
-      <p class="status">Detección de notas de voz: en pruebas. Motor local pendiente.</p>
+      <p class="status">Detección de notas de voz: activa. Motor local pendiente.</p>
+      <section aria-labelledby="manual-title">
+        <h2 id="manual-title">Archivo de audio manual</h2>
+        <p>Selecciona un archivo Ogg/Opus que tengas en tu equipo. No se asocia con ninguna nota de WhatsApp ni se envía fuera del navegador.</p>
+        <label for="manual-audio">Elegir archivo local</label>
+        <input id="manual-audio" type="file" accept=".ogg,.opus,audio/ogg,audio/opus" />
+        <p id="manual-result" role="status" hidden></p>
+      </section>
       <small>v0.1.0 · Sin claves API ni servidores de transcripción.</small>
     </main>
+    <script type="module" src="./main.ts"></script>
   </body>
 </html>
