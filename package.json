@@ -3,23 +3,30 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Extensión local de transcripción para audios de WhatsApp Web",
+  "description": "Extensi\u00f3n local de transcripci\u00f3n para audios de WhatsApp Web",
   "scripts": {
-    "dev": "wxt",
-    "build": "wxt build",
-    "zip": "wxt zip",
+    "dev": "node scripts/prepare-ort.mjs && wxt",
+    "build": "node scripts/prepare-ort.mjs && wxt build",
+    "zip": "node scripts/prepare-ort.mjs && wxt zip",
     "postinstall": "wxt prepare",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm run test && npm run build && npm run verify:manifest",
     "verify:manifest": "node scripts/verify-manifest.mjs",
-    "test:browser": "node scripts/smoke-extension.mjs && node scripts/test-voice-detection.mjs"
+    "test:browser": "node scripts/smoke-extension.mjs && node scripts/test-voice-detection.mjs",
+    "test:whisper": "node scripts/test-whisper-browser.mjs",
+    "prepare:test-model": "node scripts/fetch-test-model.mjs",
+    "test:whisper-quality": "node scripts/test-whisper-quality.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.0",
+    "esbuild": "0.28.2",
     "playwright": "1.62.1",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0",
     "wxt": "^0.20.0"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.4.0"
   }
 }

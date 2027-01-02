@@ -9,6 +9,8 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
     steps:
       - uses: actions/checkout@v7
         with:
@@ -21,3 +23,13 @@ jobs:
       - run: npm run check
       - run: npx playwright install chromium
       - run: npm run test:browser
+      - uses: actions/cache@v4
+        with:
+          path: .cache/whisper-test
+          key: whisper-multilingual-data-${{ hashFiles('src/lib/whisper-models.json') }}
+      - run: npm run prepare:test-model
+      - run: npm run test:whisper
+      - run: npm run prepare:test-model
+        env:
+          WA_TEST_MODEL: small
+      - run: npm run test:whisper-quality

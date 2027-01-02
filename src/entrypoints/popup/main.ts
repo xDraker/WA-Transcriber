@@ -11,7 +11,7 @@ if (input && status) {
     status.textContent = 'Comprobando archivo local…';
     try {
       await readManualLocalFile(file);
-      status.textContent = 'Archivo Ogg/Opus local disponible. Motor pendiente; no asociado a ningún mensaje.';
+      status.textContent = 'Archivo Ogg/Opus local disponible; abre el transcriptor. No asociado a ningún mensaje.';
     } catch (error) {
       status.textContent = error instanceof LocalAudioUnavailable ? error.message : 'No se pudo leer el archivo local.';
     } finally {

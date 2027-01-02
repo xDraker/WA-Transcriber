@@ -9,5 +9,6 @@ export default defineConfig({
     permissions: ['storage'],
     host_permissions: ['https://web.whatsapp.com/*'],
     action: { default_title: 'WA Transcriber' },
+    content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; worker-src 'self'; connect-src 'self' https://huggingface.co https://cas-bridge.xethub.hf.co https://us.aws.cdn.hf.co" },
   },
 });

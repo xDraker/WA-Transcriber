@@ -1,0 +1,7 @@
+:root{color-scheme:light dark;font:16px system-ui,sans-serif;color:CanvasText;background:Canvas}
+body{margin:0}main{max-width:660px;padding:24px;margin:auto}h1{font-size:26px;margin:0}h2{font-size:18px;margin:0 0 12px}
+p{line-height:1.5}section{border-top:1px solid color-mix(in srgb,CanvasText 25%,Canvas);padding:18px 0}
+label{display:block;font-weight:600;margin-bottom:7px}button,select,input,textarea{font:inherit;max-width:100%}button,select{min-height:42px;padding:8px 12px;border:1px solid color-mix(in srgb,CanvasText 55%,Canvas);color:CanvasText;background:color-mix(in srgb,CanvasText 8%,Canvas);border-radius:6px}
+button:disabled{opacity:.5}button:not(:disabled){cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid CanvasText;outline-offset:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}progress{display:block;width:100%;margin-top:12px}textarea{box-sizing:border-box;width:100%;padding:10px;resize:vertical}
+[hidden]{display:none!important}

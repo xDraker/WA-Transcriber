@@ -13,3 +13,6 @@ label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 input[type=file] { max-width: 100%; font: inherit; font-size: 12px; min-height: 34px; }
 input::file-selector-button { color: CanvasText; background: color-mix(in srgb, CanvasText 10%, Canvas); border: 1px solid color-mix(in srgb, CanvasText 55%, Canvas); border-radius: 6px; padding: 7px; cursor: pointer; }
 input:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+
+.launch { display: block; padding: 10px; border: 1px solid color-mix(in srgb, CanvasText 55%, Canvas); border-radius: 7px; background: color-mix(in srgb, CanvasText 10%, Canvas); color: inherit; text-align: center; font-weight: 600; }
+.launch:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }

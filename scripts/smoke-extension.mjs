@@ -31,7 +31,7 @@ try {
   assert.match(await page.locator('main').innerText(), /Detección de notas de voz: activa/);
   const clip=Buffer.from((await readFile('tests/fixtures/voice-synthetic.ogg.base64','utf8')).trim(),'base64');
   await page.locator('#manual-audio').setInputFiles({name:'synthetic.ogg',mimeType:'audio/ogg',buffer:clip});
-  await page.waitForFunction(()=>document.querySelector('#manual-result').textContent.includes('no asociado a ningún mensaje'));
+  await page.waitForFunction(()=>document.querySelector('#manual-result').textContent.toLowerCase().includes('no asociado a ningún mensaje'));
   assert.equal(await page.locator('#manual-audio').inputValue(),'');
   await page.locator('#manual-audio').setInputFiles({name:'invalid.ogg',mimeType:'audio/ogg',buffer:Buffer.from([1,2,3])});
   await page.waitForFunction(()=>document.querySelector('#manual-result').textContent.includes('incompatible'));

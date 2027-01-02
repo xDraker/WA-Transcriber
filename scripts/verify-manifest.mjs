@@ -18,9 +18,10 @@ assert.equal(manifest.content_scripts[0].run_at, 'document_idle');
 assert.equal(manifest.externally_connectable, undefined);
 assert.equal(manifest.optional_host_permissions, undefined);
 assert.equal(manifest.optional_permissions, undefined);
+assert.equal(manifest.content_security_policy.extension_pages,"script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; worker-src 'self'; connect-src 'self' https://huggingface.co https://cas-bridge.xethub.hf.co https://us.aws.cdn.hf.co");
 
 for (const path of [manifest.action.default_popup, manifest.background.service_worker,
-  ...manifest.content_scripts[0].js]) {
+  ...manifest.content_scripts[0].js, 'transcribe.html', 'engine-worker.js', 'ort/ort-wasm-simd-threaded.asyncify.wasm', 'ort/ort-wasm-simd-threaded.asyncify.mjs']) {
   assert.equal(typeof path, 'string');
   const file = resolve(root, path);
   const rel = relative(root, file);

@@ -51,3 +51,12 @@ SOFTWARE.
 - Ayaz Alam, [whatsapp-voice-note-transcriber 534a318](https://github.com/ayazalam/whatsapp-voice-note-transcriber/tree/534a318d33a8899dad954dedb134690728b3826c), `content.js` y `page-hook.js` (MIT): lectura del src del audio de una fila; se descartó interceptar reproducción/captura, reabrir audio vía puente y transcripción externa.
 
 Implementación propia, sin copiar código; se conservan los avisos MIT de referencias previas. No hay servicios de transcripción externos ni captura activa.
+
+
+## PR-05 — Motor y modelos
+
+- Transformers.js 4.4.0 y @huggingface/tokenizers (versiones fijadas en package-lock), Apache-2.0. Licencias originales incluidas en el paquete.
+- ONNX Runtime Web 1.31.1, Microsoft Corporation, MIT. Runtime JS/WASM y licencia local empaquetados, no código ejecutable remoto.
+- [Whisper Small ONNX](https://huggingface.co/onnx-community/whisper-small/tree/36050c46d777d46dc4b5f43f6d90574fc38f8732) basado en [Whisper Small de OpenAI](https://huggingface.co/openai/whisper-small), Apache-2.0 upstream; la tarjeta ONNX no indica licencia adicional. Q8, siete recursos fijados, 251.85 MB.
+- [Whisper Base ONNX](https://huggingface.co/onnx-community/whisper-base/tree/27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c), Apache-2.0. [Whisper Tiny ONNX](https://huggingface.co/onnx-community/whisper-tiny/tree/ff4177021cc41f7db950912b73ea4fdf7d01d8e7) basado en [Whisper Tiny de OpenAI](https://huggingface.co/openai/whisper-tiny), Apache-2.0 upstream; la tarjeta de la conversión ONNX no indica licencia adicional. Los pesos no se redistribuyen en el ZIP: el usuario descarga solo datos verificables de la revisión fijada. El manifiesto propio registra tamaños y SHA-256.
+- Fixtures de voz sintética originales generadas localmente con FFmpeg/flite y eSpeak-NG 1.0.2/1.52 (es-419); no reutilizan grabaciones personales ni se incluyen los sintetizadores en el paquete.
