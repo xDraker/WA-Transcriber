@@ -157,8 +157,15 @@ try {
   await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('forma segura'),control);
   const diagnostic=controls.first().getByRole('button',{name:'Detalles técnicos'});
   await diagnostic.click();
-  await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('pre').textContent.includes('message:'),control);
-  assert.equal(await controls.first().locator('pre').innerText(),'message: (sin keyPath)\n(sin índices)');
+  await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('pre').textContent.includes('ID DOM:'),control);
+  const trace=await controls.first().locator('pre').innerText();
+  assert.match(trace,/ID DOM: corto/);
+  assert.match(trace,/Clave primaria: sin coincidencia/);
+  assert.match(trace,/internalId: no compatible/);
+  assert.match(trace,/rowId: no compatible/);
+  assert.match(trace,/Consulta limitada: (límite alcanzado|tiempo agotado)/);
+  assert.match(trace,/Caché: no consultada/);
+  assert.ok(!/INCOMING01|room@g\.us|filehash/.test(trace));
   for(const theme of ['light','dark']){
     await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
     for(const width of [240,344,360,768]){
@@ -205,6 +212,7 @@ try {
         req.onupgradeneeded=()=>{
           const store=req.result.createObjectStore('message',{keyPath:mode==='wrong-primary'?'otherId':'id'});
           store.createIndex('internalId',mode==='wrong-index'?'other':'internalId',{unique:mode!=='nonunique'});
+          store.createIndex('rowId',mode==='wrong-row-index'?'other':'rowId',{unique:mode!=='nonunique-row'});
         };
         req.onsuccess=()=>resolve(req.result);req.onerror=reject;
       });
@@ -212,10 +220,12 @@ try {
         const tx=db.transaction('message','readwrite'),store=tx.objectStore('message');
         for(let i=0;i<5001;i++){
           const id='00000000'+i.toString().padStart(5,'0');
-          store.put({id,otherId:id,internalId:i,other:i});
+          store.put({id,otherId:id,internalId:i,rowId:i,other:i});
         }
-        const id=mode==='wrong-key'?'false_other@g.us_UNRELATED01':'false_room@g.us_INCOMING01';
-        store.put({id,otherId:id,internalId:mode==='numeric'?987654321:'INCOMING01',other:'INCOMING01',filehash:hash});
+        const id=['wrong-key','wrong-row-key'].includes(mode)?'false_other@g.us_UNRELATED01':'false_room@g.us_INCOMING01';
+        const useRow=['row-valid','wrong-row-key','wrong-row-index','nonunique-row'].includes(mode);
+        store.put({id,otherId:id,internalId:mode==='numeric'||useRow?987654321:'INCOMING01',rowId:useRow?'INCOMING01':987654321,other:'INCOMING01',filehash:hash});
+        store.put({id:'false_room@g.us_NESTPAIR01',otherId:'false_room@g.us_NESTPAIR01',internalId:99999991,rowId:99999991,other:99999991,filehash:hash});
         tx.oncomplete=resolve;tx.onerror=reject;
       });db.close();
       const cache=await caches.open('lru-media-array-buffer-cache');
@@ -226,17 +236,49 @@ try {
   await action.click();
   await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('Audio local verificado'),control);
   await action.click();
+  await seedIndexedStore('row-valid');
+  await action.click();
+  await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('Audio local verificado'),control);
+  await action.click();
   await seedIndexedStore('wrong-key');
   await action.click();
   await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('índice local no coincide'),control);
   await action.click();
-  for(const mode of ['numeric','nonunique','wrong-index','wrong-primary']){
+  await seedIndexedStore('wrong-row-key');
+  await action.click();
+  await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('índice local no coincide'),control);
+  await diagnostic.click();
+  await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('pre').textContent.includes('rowId: clave textual no equivalente'),control);
+  assert.ok(!/INCOMING01|UNRELATED01|room@g\.us/.test(await controls.first().locator('pre').innerText()));
+  await action.click();
+  for(const mode of ['numeric','nonunique','wrong-index','wrong-primary','wrong-row-index','nonunique-row']){
     await seedIndexedStore(mode);
     await action.click();
     await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('forma segura'),control);
     await action.click();
   }
   assert.deepEqual(await page.evaluate(() => [window.nativeClicks, window.bubbleClicks, window.playCalls]), [0, 0, 0]);
+  // Only an exact bare/serialized parent-child identity may use the owning
+  // full key; an unrelated nested row must still never get a control.
+  await page.evaluate(()=>{
+    const parent=document.createElement('div');parent.id='equivalent-owner';
+    parent.dataset.id='false_room@g.us_NESTPAIR01';
+    parent.innerHTML='<div data-id="NESTPAIR01"><div class="player"><div role="slider"></div><span data-icon="ptt-status"></span></div></div>';
+    const other=document.createElement('div');other.id='unrelated-owner';other.dataset.id='false_other@g.us_UNRELATED01';
+    other.innerHTML='<div data-id="NESTPAIR02"><div class="player"><div role="slider"></div><span data-icon="ptt-status"></span></div></div>';
+    const dual=document.createElement('div');dual.id='ambiguous-owner';dual.dataset.id='false_room@g.us_NESTPAIR03';
+    dual.innerHTML='<div data-id="NESTPAIR03"><div class="player"><div role="slider"></div><span data-icon="ptt-status"></span></div></div><div data-id="NESTPAIR03"><div class="player"><div role="slider"></div><span data-icon="ptt-status"></span></div></div>';
+    document.querySelector('#main').append(parent,other,dual);
+  });
+  await waitCount(4);
+  assert.equal(await page.locator('#unrelated-owner '+control).count(),0);
+  assert.equal(await page.locator('#ambiguous-owner '+control).count(),0);
+  await page.locator('#equivalent-owner').getByRole('button',{name:'Transcribir'}).click();
+  await page.waitForFunction(selector=>document.querySelector('#equivalent-owner '+selector).shadowRoot.querySelector('p').textContent.includes('Audio local verificado'),control);
+  await page.locator('#equivalent-owner').evaluate(el=>el.remove());
+  await page.locator('#unrelated-owner').evaluate(el=>el.remove());
+  await page.locator('#ambiguous-owner').evaluate(el=>el.remove());
+  await waitCount(3);
   // Adding a rendered row and unrelated child changes does not duplicate controls.
   await page.evaluate(() => {
     const el = document.createElement('div');

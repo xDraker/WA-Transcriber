@@ -1,5 +1,5 @@
 /** DOM-only discovery. IDs stay in memory; no audio or message text is read. */
-import { cachedVoiceSource, CacheUnavailable, describeMessageSchema } from './cached-voice';
+import { recoverCachedVoice, CacheUnavailable, newLookupTrace, formatLookupTrace, sameSerializedId } from './cached-voice';
 
 const ROW = '[data-id]';
 const CONTROL = 'data-wa-transcriber-control';
@@ -56,9 +56,28 @@ function findNotes(panel: HTMLElement): VoiceNote[] {
   for (const row of panel.querySelectorAll<HTMLElement>(ROW)) {
     // A quoted message can contain another data-id. It is not a separate voice note.
     const outer = row.parentElement?.closest(ROW);
-    if (outer && panel.contains(outer)) continue;
+    let equivalent: string | null = null;
+    if (outer && panel.contains(outer)) {
+      // A directly owning row may carry the full form of the same ID.
+      // Check exact identity before inspecting nested controls. Reject
+      // unrelated quotes and an owner with its own separate player.
+      if (outer.parentElement?.closest(ROW)) continue;
+      const outerId = outer.getAttribute('data-id');
+      const rowId = row.getAttribute('data-id');
+      if (sameSerializedId(outerId, rowId)) equivalent = outerId;
+      else if (sameSerializedId(rowId, outerId)) equivalent = rowId;
+      else continue;
+      if (identify(outer as HTMLElement)) continue;
+      const equivalentChildren = [...outer.querySelectorAll(ROW)].filter(child =>
+        child.parentElement?.closest(ROW) === outer &&
+        (sameSerializedId(outerId, child.getAttribute('data-id')) ||
+         sameSerializedId(child.getAttribute('data-id'), outerId)));
+      if (equivalentChildren.length !== 1) continue;
+    }
     const note = identify(row);
-    if (!note || ids.has(note.id)) continue;
+    if (!note) continue;
+    if (equivalent) note.id = equivalent;
+    if (ids.has(note.id)) continue;
     ids.add(note.id);
     notes.push(note);
   }
@@ -162,17 +181,15 @@ function makeControl(doc: Document, id: string, row: HTMLElement): HTMLElement {
     }
     host.style.paddingBlockEnd = minimum + 'px';
   };
-  diagnostic.addEventListener('click', async event => {
+  let lookupTrace: ReturnType<typeof newLookupTrace> | null = null;
+  diagnostic.addEventListener('click', event => {
     event.preventDefault();
     event.stopPropagation();
     if (!details.hidden) { details.hidden = true; details.textContent = ''; diagnostic.setAttribute('aria-expanded', 'false'); return; }
-    diagnostic.disabled = true;
     details.hidden = false;
     diagnostic.setAttribute('aria-expanded', 'true');
-    details.textContent = 'Consultando estructura local…';
-    try { details.textContent = await describeMessageSchema(); }
-    catch { details.textContent = 'No se pudo consultar la estructura local.'; }
-    finally { diagnostic.disabled = false; reserveTimestamp(); }
+    details.textContent = lookupTrace ? formatLookupTrace(lookupTrace) : 'Sin comprobación local.';
+    reserveTimestamp();
   });
   button.setAttribute('aria-controls', status.id);
   button.setAttribute('aria-expanded', 'false');
@@ -186,6 +203,7 @@ function makeControl(doc: Document, id: string, row: HTMLElement): HTMLElement {
       diagnostic.setAttribute('aria-expanded', 'false');
       details.hidden = true;
       details.textContent = '';
+      lookupTrace = null;
       reserveTimestamp();
       button.setAttribute('aria-expanded', 'false');
       return;
@@ -197,13 +215,14 @@ function makeControl(doc: Document, id: string, row: HTMLElement): HTMLElement {
     cacheBusy = true;
     button.disabled = true;
     status.textContent = 'Comprobando audio local…';
+    lookupTrace = newLookupTrace(row.getAttribute('data-id') ?? '', id);
     try {
       // Only verify on explicit click; bytes stay in memory and are discarded.
-      const audio = await cachedVoiceSource.getAudio(id);
+      const audio = await recoverCachedVoice(id, lookupTrace);
       status.textContent = audio ? 'Audio local verificado. Transcripción pendiente.' : 'Audio no disponible en la caché local.';
     } catch (error) {
       status.textContent = error instanceof CacheUnavailable ? error.message : 'No se pudo comprobar el audio local.';
-      diagnostic.hidden = !(error instanceof CacheUnavailable && error.schemaDiagnostic);
+      diagnostic.hidden = false;
     } finally {
       cacheBusy = false;
       button.disabled = false;
