@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## Sin publicar — investigación de Chrome Web Speech (rama separada)
+
+- Página manual independiente, aviso de transmisión externa, consentimiento por intento y pista de archivo exclusiva; no altera WhatsApp.
+- Restringe a escritorio Chrome/Chromium 135+ con bloqueo comprobable del micrófono, sin altavoces, sin reintentos ni almacenamiento.
+- Prueba real en Chromium 143: error de red, sin texto. Chrome oficial 159 no pudo arrancar en el entorno restringido. Pruebas offline simuladas de UX y seguridad. No declarar operativa ni fusionar.
+
 ## Sin publicar — PR-04 (independiente)
 
 - Alternativa local experimental: solo un elemento de audio inequívoco dentro del reproductor nativo de la nota seleccionada, con URL blob del mismo origen ya disponible.

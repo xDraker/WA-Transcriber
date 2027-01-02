@@ -15,7 +15,7 @@ Extensión Chrome/Edge Manifest V3 que transcribe notas de voz de WhatsApp Web e
 ## Privacidad
 
 - Solo solicitar permisos necesarios para el funcionamiento.
-- No integrar API de transcripción externa, telemetría ni claves.
+- No integrar API de transcripción externa, telemetría ni claves en las rutas locales. La investigación aislada posterior permite probar el servicio del navegador únicamente por consentimiento explícito.
 - No registrar contenidos, identificadores de mensajes ni números telefónicos en la consola.
 - Validar todo mensaje entre contextos; prevenir salida involuntaria de datos de la página.
 - No automatizar lectura, reproducción ni envío de mensajes en PR-01.
@@ -38,3 +38,12 @@ PR-03 permanece en borrador: la prueba real del propietario indicó ID DOM corto
 - Verificar que no se genera audio audible ni recibos de reproducción inesperados.
 - Evitar depender de selectores frágiles sin pruebas.
 - No copiar código de referencia sin preservar licencias y atribuciones MIT.
+
+
+## Investigación separada: reconocimiento externo de Chrome
+
+Esta rama experimental, explícitamente opt-in, no cambia los requisitos del motor Whisper local ni la asociación automática bloqueada. El audio solo lo elige el usuario en una página propia de la extensión; no existe transferencia desde la página WhatsApp ni mensajería entre contenido y esta interfaz. La API de Chrome puede enviar el archivo al proveedor. Su eventual aprobación exigiría verificar el navegador objetivo, la política de privacidad y la autorización del usuario; no se debe invocar como fallback de la ruta local.
+
+La página envolvente contiene un iframe con `allow="microphone 'none'; camera 'none'"`. El iframe exige que la política de micrófono sea false y que Permissions API devuelva denied; se vuelve a comprobar antes de arrancar. Una página del iframe abierta directamente se rechaza. Chrome/Chromium 135+ de escritorio es el mínimo, por soporte documentado de `SpeechRecognition.start(MediaStreamTrack)`. La reproducción del archivo se limita a un AudioContext conectado a MediaStreamAudioDestinationNode, no a los altavoces. La llamada acepta exactamente esa pista viva. No se llama `getUserMedia()`, ni `start()` sin argumentos. Se cancela y se elimina la pista y el contexto tras finalizar/error/cierre. No se reintenta, ni se utiliza otra fuente de audio. No se agregan permisos MV3 ni host permissions.
+
+La prueba offline usa un reconocedor simulado, comprueba el consentimiento y la pista real de Web Audio, y bloquea HTTP(S). El ensayo voluntario con voz sintética verificó Chromium 143 y resultó en error `network`, sin transcripción. Se obtuvo Chrome oficial 159.0.8154.112, pero no arrancó en el entorno restringido (socket UNIX no permitido). Su servicio no fue probado localmente; el CI de la rama de investigación tendrá un job separado con el Chrome oficial disponible en el runner y la muestra sintética autorizada. Una respuesta vacía o error de red falla ese job, no se convierte en éxito. La ruta de Google Chrome de escritorio normal no quedó validada como funcional por esta prueba; la disponibilidad y políticas del navegador pueden diferir.
