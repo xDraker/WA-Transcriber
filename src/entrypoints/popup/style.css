@@ -5,3 +5,11 @@ h1 { margin: 0 0 12px; font-size: 20px; }
 p { line-height: 1.5; }
 .status { padding: 12px; border-radius: 9px; background: color-mix(in srgb, CanvasText 8%, Canvas); }
 small { opacity: .75; }
+
+section { border-block-start: 1px solid color-mix(in srgb, CanvasText 24%, Canvas); padding-block: 12px; }
+h2 { font-size: 15px; margin: 0; }
+section p { font-size: 12px; margin: 8px 0; }
+label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+input[type=file] { max-width: 100%; font: inherit; font-size: 12px; min-height: 34px; }
+input::file-selector-button { color: CanvasText; background: color-mix(in srgb, CanvasText 10%, Canvas); border: 1px solid color-mix(in srgb, CanvasText 55%, Canvas); border-radius: 6px; padding: 7px; cursor: pointer; }
+input:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }

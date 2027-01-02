@@ -9,6 +9,8 @@
 .bubble{max-width:100%;min-width:0;flex:0 1 296px;display:flex;flex-direction:column;
   padding:8px 12px;background:#fff;color:#111b21;border-radius:8px;box-sizing:border-box}
 .message-out .bubble{background:#d9fdd3}
+.bubble{position:relative}
+.bubble time{position:absolute;right:12px;bottom:6px}
 :root[data-theme=dark] .bubble{background:#202c33;color:#e9edef}
 :root[data-theme=dark] .message-out .bubble{background:#005c4b}
 .voice-stack{position:relative;min-width:0;min-height:38px;margin-bottom:18px}
@@ -32,6 +34,8 @@ time{font-size:10px;align-self:end;line-height:14px}
 window.nativeClicks = 0;
 window.bubbleClicks = 0;
 window.playCalls = 0;
+window.loadCalls = 0;
+HTMLMediaElement.prototype.load = function() { window.loadCalls++; };
 HTMLMediaElement.prototype.play = function() { window.playCalls++; return Promise.resolve(); };
 document.addEventListener('click', e => { if (e.target.closest('.native')) window.nativeClicks++; if (e.target.closest('#main')) window.bubbleClicks++; });
 </script>

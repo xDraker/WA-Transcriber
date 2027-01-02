@@ -4,7 +4,7 @@ Extensión de Chrome para transcribir notas de voz de WhatsApp Web mediante IA l
 
 ## Estado
 
-PR-02: detección local de notas de voz en el chat abierto y control Transcribir de prueba. No recupera, reproduce ni transcribe audios todavía. La detección se valida con una página de prueba; falta verificar WhatsApp Web real.
+PR-04 (experimental, independiente de PR-03): detección y botón confirmados por el propietario. Al pulsar Transcribir, comprueba únicamente un audio Ogg/Opus ya vinculado de forma inequívoca al reproductor de la nota, si existe como blob local. Si no está disponible, ofrece elegir un archivo de audio manual desde el popup, sin asociarlo a un mensaje. Todavía no hay motor, no reproduce ni descarga audios. La recuperación requiere validación real.
 
 ## Desarrollo
 

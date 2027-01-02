@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
@@ -28,7 +28,14 @@ try {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(`chrome-extension://${id}/popup.html`);
-  assert.match(await page.locator('main').innerText(), /Detección de notas de voz: en pruebas/);
+  assert.match(await page.locator('main').innerText(), /Detección de notas de voz: activa/);
+  const clip=Buffer.from((await readFile('tests/fixtures/voice-synthetic.ogg.base64','utf8')).trim(),'base64');
+  await page.locator('#manual-audio').setInputFiles({name:'synthetic.ogg',mimeType:'audio/ogg',buffer:clip});
+  await page.waitForFunction(()=>document.querySelector('#manual-result').textContent.includes('no asociado a ningún mensaje'));
+  assert.equal(await page.locator('#manual-audio').inputValue(),'');
+  await page.locator('#manual-audio').setInputFiles({name:'invalid.ogg',mimeType:'audio/ogg',buffer:Buffer.from([1,2,3])});
+  await page.waitForFunction(()=>document.querySelector('#manual-result').textContent.includes('incompatible'));
+  assert.equal(await page.locator('#manual-audio').inputValue(),'');
   const manifest = await page.evaluate(() => chrome.runtime.getManifest());
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.name, 'WA Transcriber');
