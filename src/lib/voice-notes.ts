@@ -63,31 +63,64 @@ function findNotes(panel: HTMLElement): VoiceNote[] {
   return notes;
 }
 
+/** Prefer a vertical container within the message, outside the complete player.
+ * Do not infer the duration or other controls by reading message text. */
+function findControlLane(row: HTMLElement, player: HTMLElement | null): HTMLElement {
+  const win = row.ownerDocument.defaultView;
+  if (!win) return row;
+  const vertical = (element: HTMLElement) => {
+    const css = win.getComputedStyle(element);
+    return css.display === 'block' || css.display === 'flow-root' ||
+      (css.display === 'flex' && css.flexDirection.startsWith('column'));
+  };
+  let lane: HTMLElement | null = null;
+  let bubble: HTMLElement | null = null;
+  let element: HTMLElement | null = player?.parentElement ?? row;
+  while (element && row.contains(element)) {
+    if (vertical(element)) {
+      lane = element;
+      const background = win.getComputedStyle(element).backgroundColor;
+      if (!bubble && background !== 'transparent' && background !== 'rgba(0, 0, 0, 0)') bubble = element;
+    }
+    if (element === row) break;
+    element = element.parentElement;
+  }
+  return bubble ?? lane ?? row;
+}
+
 function makeControl(doc: Document): HTMLElement {
   const host = doc.createElement('div');
   host.setAttribute(CONTROL, '');
   const shadow = host.attachShadow({ mode: 'open' });
   const style = doc.createElement('style');
   style.textContent = `
-    :host { display: block; margin-block: 4px; color-scheme: light dark; }
-    button { font: 600 13px/1.3 system-ui, sans-serif; color: CanvasText;
-      background: Canvas; border: 1px solid GrayText; border-radius: 6px;
-      padding: 7px 12px; min-height: 36px; cursor: pointer; }
-    button:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
-    p { font: 13px/1.4 system-ui, sans-serif; color: inherit; margin: 5px 0; }
+    :host { display: block; box-sizing: border-box; clear: both;
+      max-inline-size: 100%; min-inline-size: 0; margin-block-start: 4px; color: inherit; }
+    button { font-family: inherit; font-size: 12px;
+      font-weight: 600; line-height: 1.3; color: inherit; background: transparent;
+      border: 0; padding: 3px 0; min-block-size: 28px; cursor: pointer;
+      text-decoration: underline; text-underline-offset: 2px; text-align: start; }
+    button:hover { text-decoration-thickness: 2px; }
+    button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+    p { font: inherit; font-size: 12px; line-height: 1.3; color: inherit;
+      margin: 2px 0 4px; overflow-wrap: anywhere; }
   `;
   const button = doc.createElement('button');
   button.type = 'button';
   button.textContent = 'Transcribir';
   const status = doc.createElement('p');
+  status.id = 'transcription-status';
   status.setAttribute('role', 'status');
   status.hidden = true;
+  button.setAttribute('aria-controls', status.id);
+  button.setAttribute('aria-expanded', 'false');
   button.addEventListener('click', event => {
     event.preventDefault();
     event.stopPropagation();
     // No capture and no playback until the local engine is implemented.
-    status.textContent = 'La transcripción local aún no está disponible.';
-    status.hidden = false;
+    status.hidden = !status.hidden;
+    status.textContent = status.hidden ? '' : 'Transcripción local pendiente.';
+    button.setAttribute('aria-expanded', String(!status.hidden));
   });
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
     host.addEventListener(type, event => event.stopPropagation());
@@ -127,8 +160,15 @@ export function observeVoiceNotes(doc: Document): () => void {
     for (const note of notes) {
       if (mounted.has(note.row)) continue;
       const host = makeControl(doc);
-      if (note.player && note.player.parentElement) note.player.after(host);
-      else note.row.append(host);
+      const lane = findControlLane(note.row, note.player);
+      // Append after the lane's native children, so a duration adjacent to
+      // the player is not separated from its controls. Account for controls
+      // positioned just below their layout boxes without changing native DOM.
+      const bottom = Math.max(0, ...Array.from(lane.querySelectorAll<HTMLElement>('*'), child =>
+        child.getBoundingClientRect().bottom));
+      lane.append(host);
+      const extra = Math.ceil(bottom - host.getBoundingClientRect().top);
+      if (extra > 0) host.style.marginBlockStart = (extra + 4) + 'px';
       mounted.set(note.row, { id: note.id, player: note.player, host });
     }
   }

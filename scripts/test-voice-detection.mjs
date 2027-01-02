@@ -37,9 +37,38 @@ try {
   assert.equal(await page.locator('#duplicate ' + control).count(), 0);
   assert.equal(await page.locator('[data-id="NOTVOICE01"] ' + control).count(), 0);
   assert.equal(await page.locator('[data-id="QUOTED0001"] ' + control).count(), 0);
-  assert.equal(await page.locator('[data-id="INCOMING01"]').first().locator('.player + ' + control).count(), 1);
-  await controls.first().getByRole('button', { name: 'Transcribir' }).click();
-  assert.match(await controls.first().getByRole('status').innerText(), /aún no está disponible/);
+  assert.equal(await page.locator('[data-id="INCOMING01"]').first().locator('.bubble > time + ' + control).count(), 1);
+  for (const theme of ['light','dark']) {
+    await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
+    for (const width of [240,344,768]) {
+      await page.setViewportSize({ width, height: 800 });
+      const geometries = await page.evaluate(selector => [...document.querySelectorAll('.bubble > '+selector)].map(host => {
+        const scope=host.parentElement, button=host.shadowRoot.querySelector('button'), status=host.shadowRoot.querySelector('p');
+        const rect=button.getBoundingClientRect(), duration=scope.querySelector('.duration').getBoundingClientRect(), time=scope.querySelector('time').getBoundingClientRect();
+        return {top:rect.top,durationBottom:duration.bottom,timeBottom:time.bottom,height:rect.height,
+          contained:rect.left>=scope.getBoundingClientRect().left && rect.right<=scope.getBoundingClientRect().right,
+          color:getComputedStyle(button).color,bubbleColor:getComputedStyle(scope).color,
+          background:getComputedStyle(button).backgroundColor,hidden:status.hidden};
+      }),control);
+      assert.equal(geometries.length,2);
+      for(const g of geometries){
+        assert.ok(g.top>=Math.max(g.durationBottom,g.timeBottom), JSON.stringify(g));
+        assert.ok(g.contained&&g.height>=24&&g.height<=32);
+        assert.equal(g.color,g.bubbleColor);
+        assert.equal(g.background,'rgba(0, 0, 0, 0)');
+        assert.equal(g.hidden,true);
+      }
+    }
+  }
+  const action=controls.first().getByRole('button',{name:'Transcribir'});
+  assert.equal(await action.getAttribute('aria-expanded'),'false');
+  await action.click();
+  await controls.first().getByRole('status').waitFor();
+  assert.match(await controls.first().getByRole('status').innerText(), /Transcripción local pendiente/);
+  assert.equal(await action.getAttribute('aria-expanded'),'true');
+  await action.click();
+  assert.equal(await action.getAttribute('aria-expanded'),'false');
+  assert.equal(await controls.first().getByRole('status',{includeHidden:true}).isVisible(),false);
   assert.deepEqual(await page.evaluate(() => [window.nativeClicks, window.bubbleClicks, window.playCalls]), [0, 0, 0]);
   // Adding a rendered row and unrelated child changes does not duplicate controls.
   await page.evaluate(() => {
