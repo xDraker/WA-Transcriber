@@ -43,3 +43,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+## PR-03 — Referencia de recuperación local
+
+Se consultó [Aero Wang, wa-voice-transcriber, revisión eee165a](https://github.com/aeroxy/wa-voice-transcriber/tree/eee165a301af3fef7fcb38741e9189dc1041059e), archivo `src/lib/voice-media.ts` y licencia MIT. La implementación propia adopta el esquema documentado de IndexedDB y Cache Storage, comprueba el hash SHA-256 y no crea almacenes. A diferencia de la referencia, no usa una enumeración completa de claves, transferencia base64 del audio ni servicio externo. Se conserva el aviso MIT anterior, Copyright (c) 2026 Aero Wang.
