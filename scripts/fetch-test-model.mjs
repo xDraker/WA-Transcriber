@@ -3,7 +3,7 @@ import { readFile, mkdir, writeFile, rename } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 const selected=process.env.WA_TEST_MODEL||'base';
-assert.ok(['base','tiny'].includes(selected));
+assert.ok(['small','base','tiny'].includes(selected));
 const root=process.env.WA_TEST_MODEL_DIR||'.cache/whisper-test/'+selected;
 const model=JSON.parse(await readFile('src/lib/whisper-models.json','utf8'))[selected];
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');

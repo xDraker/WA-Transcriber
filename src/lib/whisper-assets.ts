@@ -1,6 +1,6 @@
 import manifest from './whisper-models.json';
 
-export type ModelId = 'base' | 'tiny';
+export type ModelId = 'small' | 'base' | 'tiny';
 type Asset = { path: string; size: number; sha256: string };
 type Model = { repository: string; revision: string; files: Asset[] };
 export const models = manifest as Record<ModelId, Model>;
@@ -14,7 +14,7 @@ export function modelUrl(model: ModelId, asset: Asset) {
 }
 
 export function isModelId(value: unknown): value is ModelId {
-  return value === 'base' || value === 'tiny';
+  return value === 'small' || value === 'base' || value === 'tiny';
 }
 
 async function verify(bytes: ArrayBuffer, asset: Asset): Promise<boolean> {

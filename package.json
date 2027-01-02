@@ -15,7 +15,8 @@
     "verify:manifest": "node scripts/verify-manifest.mjs",
     "test:browser": "node scripts/smoke-extension.mjs && node scripts/test-voice-detection.mjs",
     "test:whisper": "node scripts/test-whisper-browser.mjs",
-    "prepare:test-model": "node scripts/fetch-test-model.mjs"
+    "prepare:test-model": "node scripts/fetch-test-model.mjs",
+    "test:whisper-quality": "node scripts/test-whisper-quality.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.0",

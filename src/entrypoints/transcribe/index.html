@@ -5,8 +5,8 @@
 <p>El audio y la transcripción permanecen en este navegador. Solo la descarga inicial del modelo utiliza Internet.</p>
 <section><h2>1. Modelo</h2>
 <label for="model">Modelo multilingüe</label>
-<select id="model"><option value="base">Whisper Base (recomendado)</option><option value="tiny">Whisper Tiny (más ligero; menor precisión)</option></select>
-<p>Para español recomendamos Base. Tiny puede omitir palabras o confundir el idioma, especialmente en audios cortos.</p>
+<select id="model"><option value="small">Whisper Small (recomendado · 252 MB)</option><option value="base">Whisper Base (equilibrado · 80 MB)</option><option value="tiny">Whisper Tiny (ligero · 44 MB)</option></select>
+<p>Small requiere más memoria y tarda más; si el equipo tiene recursos limitados, prueba Base. Ningún modelo garantiza una transcripción exacta; Tiny puede omitir palabras.</p>
 <p id="model-info" role="status">Comprobando modelo local…</p>
 <button id="download" type="button" disabled>Descargar modelo</button>
 <progress id="progress" max="1" value="0" hidden></progress>
@@ -14,10 +14,10 @@
 <section><h2>2. Archivo de audio manual</h2>
 <label for="audio">Elige el Ogg/Opus descargado (hasta 20 min / 32 MB)</label>
 <input id="audio" type="file" accept=".ogg,.opus,audio/ogg,audio/opus">
-<label for="language">Idioma del audio</label><select id="language"><option value="auto">Detectar automáticamente</option><option value="es">Español</option><option value="en">Inglés</option></select>
+<label for="language">Idioma del audio</label><select id="language"><option value="es">Español</option><option value="auto">Detectar automáticamente</option><option value="en">Inglés</option></select>
 <p>Este archivo no se asocia con ningún mensaje de WhatsApp.</p>
 <div class="actions"><button id="run" type="button" disabled>Transcribir localmente</button><button id="cancel" type="button" disabled>Cancelar</button></div>
-<p id="status" role="status"></p>
+<p id="status" role="status"></p><p id="elapsed" hidden></p>
 </section>
-<section id="result-panel" hidden><h2>Transcripción</h2><label for="result">Texto generado localmente</label><textarea id="result" readonly rows="8"></textarea></section>
+<section id="result-panel" hidden><h2>Transcripción</h2><label for="result">Texto generado localmente</label><p>Revisa el texto antes de utilizarlo. Los nombres, cifras y palabras pueden ser incorrectos.</p><textarea id="result" readonly rows="8"></textarea></section>
 </main><script type="module" src="./main.ts"></script></body></html>

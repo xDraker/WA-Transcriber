@@ -2,10 +2,10 @@
 
 ## Sin publicar — PR-05
 
-- Motor Whisper multilingüe Base recomendado y Tiny opcional; Transformer.js 4.4.0, ONNX Runtime Web 1.31.1, JavaScript/WASM local en Manifest V3.
-- Pestaña de extensión dedicada al archivo elegido, Web Worker cancelable, decodificación Ogg/Opus a PCM mono de 16 kHz, detección de idioma desde logits Whisper y opción Español/Inglés explícita.
+- Motor Whisper multilingüe Small recomendado (252 MB), Base y Tiny opcionales; Transformer.js 4.4.0, ONNX Runtime Web 1.31.1, JavaScript/WASM local en Manifest V3.
+- Pestaña de extensión dedicada al archivo elegido, Web Worker cancelable, decodificación Ogg/Opus a PCM mono de 16 kHz, español preseleccionado, detección automática desde logits Whisper e inglés opcional.
 - Descarga explícita de datos fijados del modelo y caché verificada SHA-256. Inferencia sin conexión externa, sin persistencia de audio/transcripciones, sin nuevos permisos de host.
-- Prueba local Base WASM con frase sintética española, automática y explícita, recarga y cancelación. Tiny puede perder palabras/confundir idioma; no se afirma calidad de reconocimiento real del usuario.
+- Prueba local Base/Small WASM en tres clips sintéticos españoles: Small reduce los errores de palabra de 24 a 10 sobre 56 palabras; conserva errores. Recarga, cancelación y detección de idioma. Tiny puede perder palabras/confundir idioma; no se afirma calidad de reconocimiento real del usuario.
 
 ## Sin publicar — PR-04 (independiente)
 

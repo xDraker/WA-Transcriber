@@ -25,7 +25,11 @@ jobs:
       - run: npm run test:browser
       - uses: actions/cache@v4
         with:
-          path: .cache/whisper-test/base
-          key: whisper-base-data-${{ hashFiles('src/lib/whisper-models.json') }}
+          path: .cache/whisper-test
+          key: whisper-multilingual-data-${{ hashFiles('src/lib/whisper-models.json') }}
       - run: npm run prepare:test-model
       - run: npm run test:whisper
+      - run: npm run prepare:test-model
+        env:
+          WA_TEST_MODEL: small
+      - run: npm run test:whisper-quality

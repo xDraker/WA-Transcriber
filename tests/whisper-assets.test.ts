@@ -16,7 +16,7 @@ describe('pinned model asset boundary', () => {
   beforeEach(()=>{cached.clear();vi.clearAllMocks();vi.stubGlobal('caches',{open:async()=>cache});vi.stubGlobal('fetch',network);});
   afterEach(()=>vi.unstubAllGlobals());
   it('pins seven data-only resources per multilingual model',()=>{
-    for(const model of ['base','tiny'] as const){
+    for(const model of ['small','base','tiny'] as const){
       expect(models[model].files).toHaveLength(7);
       expect(models[model].revision).toMatch(/^[a-f0-9]{40}$/);
       for(const file of models[model].files){expect(file.sha256).toMatch(/^[a-f0-9]{64}$/);expect(file.size).toBeGreaterThan(0);expect(file.path).toMatch(/\.(json|onnx)$/);}
