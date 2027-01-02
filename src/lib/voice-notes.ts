@@ -168,7 +168,7 @@ function makeControl(doc: Document, note: VoiceNote): HTMLElement {
     status.textContent = 'Comprobando audio local…';
     try {
       await recoverPlayerAudio(note.row, note.id, note.player);
-      status.textContent = 'Audio Ogg/Opus local disponible en el reproductor. Motor pendiente.';
+      status.textContent = 'Audio Ogg/Opus local disponible en el reproductor. Para transcribir, usa el archivo manual.';
     } catch (error) {
       status.textContent = (error instanceof LocalAudioUnavailable ? error.message : 'No se pudo comprobar el audio local.') +
         ' Puedes elegir un archivo manual en la extensión.';

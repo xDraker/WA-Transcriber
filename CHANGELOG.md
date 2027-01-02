@@ -1,11 +1,18 @@
 # Registro de cambios
 
+## Sin publicar — PR-05
+
+- Motor Whisper multilingüe Base recomendado y Tiny opcional; Transformer.js 4.4.0, ONNX Runtime Web 1.31.1, JavaScript/WASM local en Manifest V3.
+- Pestaña de extensión dedicada al archivo elegido, Web Worker cancelable, decodificación Ogg/Opus a PCM mono de 16 kHz, detección de idioma desde logits Whisper y opción Español/Inglés explícita.
+- Descarga explícita de datos fijados del modelo y caché verificada SHA-256. Inferencia sin conexión externa, sin persistencia de audio/transcripciones, sin nuevos permisos de host.
+- Prueba local Base WASM con frase sintética española, automática y explícita, recarga y cancelación. Tiny puede perder palabras/confundir idioma; no se afirma calidad de reconocimiento real del usuario.
+
 ## Sin publicar — PR-04 (independiente)
 
 - Alternativa local experimental: solo un elemento de audio inequívoco dentro del reproductor nativo de la nota seleccionada, con URL blob del mismo origen ya disponible.
 - Si no existe audio local, no se intenta descargar, reproducir, interceptar ni descifrar. Se puede elegir manualmente un archivo Ogg/Opus en el popup, sin atribuirlo a ningún mensaje.
 - Se comprueba encabezado/formato y límite de 32 MiB, sin motor, persistencia ni transferencia externa. El estado no cubre la hora nativa.
-- PR-03 permanece bloqueado por la falta de asociación exacta de ID de DOM con el registro local; no se amplía la búsqueda.
+- PR-03 permanece bloqueado por la falta de asociación exacta de ID de DOM con el registro local; no se amplía la búsqueda. El propietario confirmó el archivo manual y aceptó ese alcance; recuperación directa no disponible.
 
 ## Sin publicar — PR-02
 
