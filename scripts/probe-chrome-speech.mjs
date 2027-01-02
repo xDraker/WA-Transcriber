@@ -33,10 +33,12 @@ try {
     server=createServer(async(req,res)=>{
       const path=new URL(req.url,'http://localhost').pathname;
       if (!/^\/[a-zA-Z0-9/_.-]+$/.test(path)||path.includes('..')) {res.writeHead(404).end();return;}
+      if(path==='/favicon.ico'){res.writeHead(204).end();return;}
       try{
         const file=resolve(extension,'.'+path);
         const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'}[extname(file)]??'application/octet-stream';
-        res.writeHead(200,{'Content-Type':mime});res.end(await readFile(file));
+        const contents=await readFile(file);
+        res.writeHead(200,{'Content-Type':mime});res.end(contents);
       }catch{res.writeHead(404).end();}
     });
     await new Promise(resolveListen=>server.listen(0,'127.0.0.1',resolveListen));
