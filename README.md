@@ -4,7 +4,7 @@ Extensión de Chrome para transcribir notas de voz de WhatsApp Web mediante IA l
 
 ## Estado
 
-PR-01: estructura inicial, todavía sin detección ni transcripción de audios. No lee mensajes ni reproduce notas de voz.
+PR-02: detección local de notas de voz en el chat abierto y control Transcribir de prueba. No recupera, reproduce ni transcribe audios todavía. La detección se valida con una página de prueba; falta verificar WhatsApp Web real.
 
 ## Desarrollo
 
@@ -23,6 +23,6 @@ npm run check
 2. Abre `chrome://extensions` y activa el modo de desarrollador.
 3. Selecciona **Cargar descomprimida** y elige `.output/chrome-mv3`.
 
-El popup informa del estado del motor. Esta etapa no incluye transcripción. Firefox y otros navegadores se validarán en etapas posteriores.
+El popup informa del estado de la detección y del motor. Esta etapa no incluye transcripción. Firefox y otros navegadores se validarán en etapas posteriores.
 
 Consulta [arquitectura y privacidad](docs/ARCHITECTURE.md), [cambios](CHANGELOG.md) y [atribuciones](NOTICE.md).

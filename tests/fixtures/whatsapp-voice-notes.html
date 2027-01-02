@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Fixture de notas de voz</title><link rel="icon" href="data:,"><style>
+:root{font:14px system-ui,sans-serif;background:#e5ddd5;color:#111b21}
+:root[data-theme=dark]{background:#0b141a;color:#e9edef}
+#main{display:flex;flex-direction:column;gap:8px;max-width:344px;width:100%}
+[data-id]{box-sizing:border-box}
+.message-in,.message-out{display:flex;align-items:flex-start;gap:4px}
+.message-out{justify-content:flex-end}
+.bubble{max-width:100%;min-width:0;flex:0 1 296px;display:flex;flex-direction:column;
+  padding:8px 12px;background:#fff;color:#111b21;border-radius:8px;box-sizing:border-box}
+.message-out .bubble{background:#d9fdd3}
+:root[data-theme=dark] .bubble{background:#202c33;color:#e9edef}
+:root[data-theme=dark] .message-out .bubble{background:#005c4b}
+.voice-stack{position:relative;min-width:0;min-height:38px;margin-bottom:18px}
+.player{display:flex;align-items:center;gap:8px;height:32px}
+[role=slider]{height:4px;background:currentColor;flex:1;min-width:0;opacity:.6}
+.duration{position:absolute;top:35px;left:44px;font-size:12px}
+time{font-size:10px;align-self:end;line-height:14px}
+.native{flex:none}
+</style></head><body>
+<div id="other"><div data-id="OUTSIDE001"><div role="slider"></div><span data-icon="ptt-status"></span></div></div>
+<main id="main">
+  <div data-id="INCOMING01" class="message-in"><div class="bubble"><div class="voice-stack"><div class="player"><button class="native" aria-label="Reproducir mensaje de voz">play</button><div role="slider"></div><span data-icon="ptt-status"></span></div><span class="duration">0:14</span></div><time>05:00</time></div></div>
+  <div data-id="true_room@g.us_OUTGOING01" class="message-out"><div class="bubble"><div class="voice-stack"><div class="player"><button class="native" aria-label="Download voice message">download</button><div role="slider"></div><span data-icon="ptt-status"></span></div><span class="duration">0:08</span></div><time>05:01</time></div></div>
+  <div data-id="FALLBACK01"><div class="player"><button class="native" aria-label="Descargar mensaje de voz">download</button><div role="slider"></div></div></div>
+  <div data-id="NOTVOICE01"><div role="slider" aria-label="Volume"></div></div>
+  <div data-id="QUOTED0001"><div data-id="NESTED0001"><div role="slider"></div><span data-icon="ptt-status"></span></div><p>Texto simulado</p></div>
+  <div data-id="invalid id"><div role="slider"></div><span data-icon="ptt-status"></span></div>
+  <div data-id="INCOMING01" id="duplicate"><div role="slider"></div><span data-icon="ptt-status"></span></div>
+</main>
+<script>
+window.nativeClicks = 0;
+window.bubbleClicks = 0;
+window.playCalls = 0;
+HTMLMediaElement.prototype.play = function() { window.playCalls++; return Promise.resolve(); };
+document.addEventListener('click', e => { if (e.target.closest('.native')) window.nativeClicks++; if (e.target.closest('#main')) window.bubbleClicks++; });
+</script>
+</body></html>
