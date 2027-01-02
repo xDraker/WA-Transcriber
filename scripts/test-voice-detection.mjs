@@ -67,17 +67,95 @@ try {
   }
   const action=controls.first().getByRole('button',{name:'Transcribir'});
   assert.equal(await action.getAttribute('aria-expanded'),'false');
+  // First prove the missing DB case does not create a database/cache.
+  await action.click();
+  await assert.doesNotReject(async () => {
+    await page.waitForFunction(selector => document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('almacenamiento'),control);
+  });
+  assert.deepEqual(await page.evaluate(async () => [await indexedDB.databases(), await caches.keys()]), [[], []]);
+  await action.click();
+  // A synthetically generated Ogg/Opus clip. Exact SHA-256 and two message key forms.
+  const clip = await readFile('tests/fixtures/voice-synthetic.ogg.base64', 'utf8');
+  await page.evaluate(async clip => {
+    const bytes = Uint8Array.from(atob(clip.trim()), c => c.charCodeAt(0));
+    const hash = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))));
+    const db = await new Promise((resolve,reject) => {
+      const req=indexedDB.open('model-storage',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('message');
+      req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    });
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('message','readwrite'), store=tx.objectStore('message');
+      store.put({filehash:hash},'false_room@g.us_INCOMING01');
+      store.put({filehash:hash},'true_room@g.us_OUTGOING01');
+      store.put({filehash:hash},'false_room@g.us_FALLBACK01');
+      store.put({filehash:hash},'true_other@g.us_FALLBACK01');
+      tx.oncomplete=resolve;tx.onerror=reject;
+    });
+    db.close();
+    const cache=await caches.open('lru-media-array-buffer-cache');
+    await cache.put('https://_media_cache_v2_.whatsapp.com/lru-media-array-buffer-cache_'+encodeURIComponent(hash),new Response(bytes));
+  },clip);
   await page.locator('.bubble .native').first().focus();
   await page.keyboard.press('Tab');
   assert.equal(await action.evaluate(button => button.matches(':focus-visible')), true);
   assert.equal(await action.evaluate(button => getComputedStyle(button).outlineStyle), 'solid');
   await page.keyboard.press('Enter');
-  await controls.first().getByRole('status').waitFor();
-  assert.match(await controls.first().getByRole('status').innerText(), /Transcripción local pendiente/);
+  await page.waitForFunction(selector => document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('Audio local verificado'),control);
+  assert.match(await controls.first().getByRole('status').innerText(), /Audio local verificado/);
   assert.equal(await action.getAttribute('aria-expanded'),'true');
   await action.click();
   assert.equal(await action.getAttribute('aria-expanded'),'false');
   assert.equal(await controls.first().getByRole('status',{includeHidden:true}).isVisible(),false);
+  const sent=controls.nth(1).getByRole('button',{name:'Transcribir'});
+  await sent.click();
+  await page.waitForFunction(selector=>document.querySelectorAll(selector)[1].shadowRoot.querySelector('p').textContent.includes('Audio local verificado'),control);
+  await sent.click();
+  const ambiguous=controls.nth(2).getByRole('button',{name:'Transcribir'});
+  await ambiguous.click();
+  await page.waitForFunction(selector=>document.querySelectorAll(selector)[2].shadowRoot.querySelector('p').textContent.includes('más de un registro'),control);
+  await ambiguous.click();
+  // Corrupted bytes must fail the checksum rather than reach the future engine.
+  await page.evaluate(async()=>{
+    const cache=await caches.open('lru-media-array-buffer-cache');
+    const [key]=await cache.keys(); await cache.put(key,new Response(new Uint8Array([1,2,3])));
+  });
+  await action.click();
+  await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('no coincide'),control);
+  await action.click();
+  await page.evaluate(async()=>{ await caches.delete('lru-media-array-buffer-cache'); });
+  await action.click();
+  await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('no disponible'),control);
+  assert.deepEqual(await page.evaluate(()=>caches.keys()),[]);
+  await action.click();
+  // Hash matches, but the file is not Ogg/Opus; reject independently of hash.
+  await page.evaluate(async()=>{
+    const bytes=new Uint8Array([1,2,3]);
+    const hash=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))));
+    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('model-storage');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('message','readwrite');
+      tx.objectStore('message').put({filehash:hash},'true_room@g.us_OUTGOING01');
+      tx.oncomplete=resolve;tx.onerror=reject;
+    });db.close();
+    const cache=await caches.open('lru-media-array-buffer-cache');
+    await cache.put('https://_media_cache_v2_.whatsapp.com/lru-media-array-buffer-cache_'+encodeURIComponent(hash),new Response(bytes));
+  });
+  await sent.click();
+  await page.waitForFunction(selector=>document.querySelectorAll(selector)[1].shadowRoot.querySelector('p').textContent.includes('formato Ogg/Opus'),control);
+  await sent.click();
+  // Bounded key-only lookup refuses an incomplete primary-key scan.
+  await page.evaluate(async()=>{
+    const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('model-storage');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('message','readwrite'), store=tx.objectStore('message');
+      for(let i=0;i<5001;i++) store.put({},'00000000'+i.toString().padStart(5,'0'));
+      tx.oncomplete=resolve;tx.onerror=reject;
+    });db.close();
+  });
+  await action.click();
+  await page.waitForFunction(selector=>/búsqueda extensa|tiempo permitido/.test(document.querySelector(selector).shadowRoot.querySelector('p').textContent),control);
+  await action.click();
   assert.deepEqual(await page.evaluate(() => [window.nativeClicks, window.bubbleClicks, window.playCalls]), [0, 0, 0]);
   // Adding a rendered row and unrelated child changes does not duplicate controls.
   await page.evaluate(() => {

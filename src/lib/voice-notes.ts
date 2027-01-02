@@ -1,4 +1,6 @@
 /** DOM-only discovery. IDs stay in memory; no audio or message text is read. */
+import { cachedVoiceSource, CacheUnavailable } from './cached-voice';
+
 const ROW = '[data-id]';
 const CONTROL = 'data-wa-transcriber-control';
 const PROGRESS = '[role="slider"]';
@@ -88,7 +90,9 @@ function findControlLane(row: HTMLElement, player: HTMLElement | null): HTMLElem
   return bubble ?? lane ?? row;
 }
 
-function makeControl(doc: Document): HTMLElement {
+let cacheBusy = false;
+
+function makeControl(doc: Document, id: string): HTMLElement {
   const host = doc.createElement('div');
   host.setAttribute(CONTROL, '');
   const shadow = host.attachShadow({ mode: 'open' });
@@ -131,13 +135,31 @@ function makeControl(doc: Document): HTMLElement {
   status.hidden = true;
   button.setAttribute('aria-controls', status.id);
   button.setAttribute('aria-expanded', 'false');
-  button.addEventListener('click', event => {
+  button.addEventListener('click', async event => {
     event.preventDefault();
     event.stopPropagation();
-    // No capture and no playback until the local engine is implemented.
-    status.hidden = !status.hidden;
-    status.textContent = status.hidden ? '' : 'Transcripción local pendiente.';
-    button.setAttribute('aria-expanded', String(!status.hidden));
+    if (!status.hidden) {
+      status.hidden = true;
+      status.textContent = '';
+      button.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    status.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    if (cacheBusy) { status.textContent = 'Hay otra comprobación en curso. Intenta nuevamente.'; return; }
+    cacheBusy = true;
+    button.disabled = true;
+    status.textContent = 'Comprobando audio local…';
+    try {
+      // Only verify on explicit click; bytes stay in memory and are discarded.
+      const audio = await cachedVoiceSource.getAudio(id);
+      status.textContent = audio ? 'Audio local verificado. Transcripción pendiente.' : 'Audio no disponible en la caché local.';
+    } catch (error) {
+      status.textContent = error instanceof CacheUnavailable ? error.message : 'No se pudo comprobar el audio local.';
+    } finally {
+      cacheBusy = false;
+      button.disabled = false;
+    }
   });
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
     host.addEventListener(type, event => event.stopPropagation());
@@ -176,7 +198,7 @@ export function observeVoiceNotes(doc: Document): () => void {
     }
     for (const note of notes) {
       if (mounted.has(note.row)) continue;
-      const host = makeControl(doc);
+      const host = makeControl(doc, note.id);
       const lane = findControlLane(note.row, note.player);
       // Append after the lane's native children, so a duration adjacent to
       // the player is not separated from its controls. Account for controls

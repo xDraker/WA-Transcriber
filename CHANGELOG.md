@@ -1,12 +1,19 @@
 # Registro de cambios
 
+## Sin publicar — PR-03
+
+- Verifica el audio seleccionado desde Cache Storage mediante el hash SHA-256 de la entrada exacta de IndexedDB, sin consultar la red.
+- Lectura acotada de claves y transacción de solo lectura; rechazo de ambigüedades, archivos ausentes, corruptos o incompatibles.
+- Estado en español con error o confirmación. No se conserva el audio ni se inicia la reproducción; aún no hay motor.
+- Recuperación pendiente de validación manual en WhatsApp Web real; detección/botón PR-02 confirmados por el propietario.
+
 ## Sin publicar — PR-02
 
 - Detecta notas de voz renderizadas mediante marcadores estructurales y etiquetas accesibles en español e inglés.
 - Añade un único control Transcribir por mensaje, sin iniciar reproducción ni recuperar audio.
 - Prueba renderizado incremental, cambios de conversación y reutilización de filas con fixtures de Chromium.
 
-La detección en WhatsApp Web real requiere validación.
+Detección y botón validados por el propietario en WhatsApp Web real.
 
 ## Sin publicar — PR-01
 
