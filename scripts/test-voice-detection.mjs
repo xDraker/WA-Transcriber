@@ -190,6 +190,52 @@ try {
     }
   }
   await sent.click();
+  // Real-like schema supplied by the owner's metadata-only diagnostic, with
+  // a large store. The selected exact index key must be sufficient even
+  // beyond the bounded scan, and a mismatch must not recover a valid clip.
+  async function seedIndexedStore(mode) {
+    await page.evaluate(async ({clip, mode}) => {
+      const bytes=Uint8Array.from(atob(clip.trim()),c=>c.charCodeAt(0));
+      const hash=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))));
+      await new Promise((resolve,reject)=>{
+        const req=indexedDB.deleteDatabase('model-storage');req.onsuccess=resolve;req.onerror=reject;req.onblocked=()=>reject(new Error('fixture blocked'));
+      });
+      const db=await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('model-storage',1);
+        req.onupgradeneeded=()=>{
+          const store=req.result.createObjectStore('message',{keyPath:mode==='wrong-primary'?'otherId':'id'});
+          store.createIndex('internalId',mode==='wrong-index'?'other':'internalId',{unique:mode!=='nonunique'});
+        };
+        req.onsuccess=()=>resolve(req.result);req.onerror=reject;
+      });
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction('message','readwrite'),store=tx.objectStore('message');
+        for(let i=0;i<5001;i++){
+          const id='00000000'+i.toString().padStart(5,'0');
+          store.put({id,otherId:id,internalId:i,other:i});
+        }
+        const id=mode==='wrong-key'?'false_other@g.us_UNRELATED01':'false_room@g.us_INCOMING01';
+        store.put({id,otherId:id,internalId:mode==='numeric'?987654321:'INCOMING01',other:'INCOMING01',filehash:hash});
+        tx.oncomplete=resolve;tx.onerror=reject;
+      });db.close();
+      const cache=await caches.open('lru-media-array-buffer-cache');
+      await cache.put('https://_media_cache_v2_.whatsapp.com/lru-media-array-buffer-cache_'+encodeURIComponent(hash),new Response(bytes));
+    },{clip,mode});
+  }
+  await seedIndexedStore('valid');
+  await action.click();
+  await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('Audio local verificado'),control);
+  await action.click();
+  await seedIndexedStore('wrong-key');
+  await action.click();
+  await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('índice local no coincide'),control);
+  await action.click();
+  for(const mode of ['numeric','nonunique','wrong-index','wrong-primary']){
+    await seedIndexedStore(mode);
+    await action.click();
+    await page.waitForFunction(selector=>document.querySelector(selector).shadowRoot.querySelector('p').textContent.includes('forma segura'),control);
+    await action.click();
+  }
   assert.deepEqual(await page.evaluate(() => [window.nativeClicks, window.bubbleClicks, window.playCalls]), [0, 0, 0]);
   // Adding a rendered row and unrelated child changes does not duplicate controls.
   await page.evaluate(() => {

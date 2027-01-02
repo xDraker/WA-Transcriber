@@ -52,9 +52,9 @@ async function existingDb(): Promise<IDBDatabase> {
   });
 }
 
-/** Full key: one direct get. Bare key: first try exact primary key, then a
- * bounded key-only scan for exactly one serialized match. Never read unrelated
- * records; refuse ambiguous or incomplete scans instead of guessing. */
+/** Full key: one direct get. Bare key: first try exact primary key, then
+ * use the observed unique internalId index if its schema matches, before a
+ * bounded key-only scan. Never read unrelated records; reject mismatches. */
 export async function resolveCachedHash(id: string): Promise<string> {
   if (!FULL_ID.test(id) && !BARE_ID.test(id)) throw new CacheUnavailable('Identificador de audio no compatible.');
   const db = await existingDb();
@@ -92,9 +92,31 @@ export async function resolveCachedHash(id: string): Promise<string> {
           cursor.continue();
         };
       };
+      const lookupIndex = () => {
+        // Observed in the owner's schema-only diagnostic. The value type is
+        // unknown, so query the exact string and never coerce or derive an ID.
+        if (store.keyPath !== 'id' || !store.indexNames.contains('internalId')) { scan(); return; }
+        const index = store.index('internalId');
+        if (index.keyPath !== 'internalId' || !index.unique || index.multiEntry) {
+          scan(); return;
+        }
+        const req = index.getKey(IDBKeyRange.only(id));
+        req.onsuccess = () => {
+          const key = req.result;
+          if (key === undefined) { scan(); return; }
+          // The index alone is not proof of message identity. Read the record
+          // only if its primary key exactly matches the selected ID.
+          if (typeof key !== 'string' ||
+              (key !== id && !(FULL_ID.test(key) && key.endsWith('_' + id)))) {
+            fail('El índice local no coincide con el mensaje seleccionado.', true);
+            return;
+          }
+          read(key);
+        };
+      };
       // Full IDs must never use a partial match or fallback.
       if (FULL_ID.test(id)) read(id);
-      else read(id, scan);
+      else read(id, lookupIndex);
     });
   } finally { db.close(); }
 }
