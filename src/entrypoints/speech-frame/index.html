@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Prueba de reconocimiento en línea · WA Transcriber</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <h1>Reconocimiento en línea (experimental)</h1>
+  <p>Archivo de audio manual, separado de WhatsApp. Este modo no usa Whisper local.</p>
+  <aside role="note">
+    <strong>Advertencia de privacidad</strong>
+    <p>El navegador puede enviar el audio elegido al servicio de reconocimiento de Google/Chrome. No se garantiza el tratamiento ni la retención de ese audio por el proveedor. Usa únicamente archivos que puedas compartir. No se escucha el micrófono ni se asocia ningún mensaje de WhatsApp. No se necesitan claves API de la extensión.</p>
+  </aside>
+  <label for="speech-file">Elegir archivo local Ogg/Opus (hasta 2 minutos)</label>
+  <input id="speech-file" type="file" accept=".ogg,.opus,audio/ogg,audio/opus">
+  <label for="language">Idioma</label>
+  <select id="language">
+    <option value="es-CL">Español (Chile)</option>
+    <option value="es-ES">Español (España)</option>
+    <option value="en-US">Inglés (EE. UU.)</option>
+  </select>
+  <label class="consent"><input id="consent" type="checkbox"> Entiendo y autorizo que el audio seleccionado pueda enviarse al servicio externo de Chrome.</label>
+  <div class="actions">
+    <button id="start" type="button" disabled>Transcribir en línea</button>
+    <button id="cancel" type="button" disabled>Cancelar</button>
+  </div>
+  <p id="speech-status" role="status" aria-live="polite">Comprobando compatibilidad…</p>
+  <label for="transcript">Resultado (no se vincula al chat)</label>
+  <textarea id="transcript" readonly rows="8"></textarea>
+  <button id="clear" type="button">Limpiar resultado</button>
+  <p class="note">El audio y el texto no se guardan en la extensión. Cancelar no puede retirar lo que ya haya recibido un servicio externo.</p>
+</main>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

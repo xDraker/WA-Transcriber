@@ -20,7 +20,7 @@ assert.equal(manifest.optional_host_permissions, undefined);
 assert.equal(manifest.optional_permissions, undefined);
 
 for (const path of [manifest.action.default_popup, manifest.background.service_worker,
-  ...manifest.content_scripts[0].js]) {
+  ...manifest.content_scripts[0].js, 'speech.html', 'speech-frame.html']) {
   assert.equal(typeof path, 'string');
   const file = resolve(root, path);
   const rel = relative(root, file);

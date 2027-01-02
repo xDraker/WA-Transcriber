@@ -21,3 +21,24 @@ jobs:
       - run: npm run check
       - run: npx playwright install chromium
       - run: npm run test:browser
+  # Explicit research branch only. The fixture is synthetic, never user audio.
+  chrome-online-synthetic-experiment:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'research/chrome-speech-opt-in'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Vendor Chrome with authorized synthetic sample only
+        shell: bash
+        run: |
+          browser="$(command -v google-chrome || command -v google-chrome-stable)"
+          "$browser" --version | grep '^Google Chrome'
+          WA_CHROME_EXECUTABLE="$browser" timeout 65s node scripts/probe-chrome-speech.mjs --online-synthetic

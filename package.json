@@ -13,7 +13,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run test && npm run build && npm run verify:manifest",
     "verify:manifest": "node scripts/verify-manifest.mjs",
-    "test:browser": "node scripts/smoke-extension.mjs && node scripts/test-voice-detection.mjs"
+    "test:browser": "node scripts/smoke-extension.mjs && node scripts/test-voice-detection.mjs && node scripts/test-chrome-speech.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.0",
