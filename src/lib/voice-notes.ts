@@ -95,19 +95,36 @@ function makeControl(doc: Document): HTMLElement {
   const style = doc.createElement('style');
   style.textContent = `
     :host { display: block; box-sizing: border-box; clear: both;
-      max-inline-size: 100%; min-inline-size: 0; margin-block-start: 4px; color: inherit; }
-    button { font-family: inherit; font-size: 12px;
-      font-weight: 600; line-height: 1.3; color: inherit; background: transparent;
-      border: 0; padding: 3px 0; min-block-size: 28px; cursor: pointer;
-      text-decoration: underline; text-underline-offset: 2px; text-align: start; }
-    button:hover { text-decoration-thickness: 2px; }
-    button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+      max-inline-size: 100%; min-inline-size: 0; margin-block-start: 4px; padding-inline-start: 2px; color: inherit; }
+    button { display: inline-flex; align-items: center; gap: 6px;
+      box-sizing: border-box; max-inline-size: 100%; font-family: inherit; font-size: 13px;
+      font-weight: 600; line-height: 1.3; color: inherit;
+      background: color-mix(in srgb, currentColor 10%, transparent);
+      border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+      border-radius: 7px; padding: 5px 10px; min-block-size: 34px; cursor: pointer;
+      text-align: start; overflow-wrap: anywhere; }
+    button:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+    button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    svg { inline-size: 16px; block-size: 16px; flex: none; }
     p { font: inherit; font-size: 12px; line-height: 1.3; color: inherit;
       margin: 2px 0 4px; overflow-wrap: anywhere; }
   `;
   const button = doc.createElement('button');
   button.type = 'button';
-  button.textContent = 'Transcribir';
+  const icon = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('viewBox', '0 0 16 16');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.setAttribute('focusable', 'false');
+  const strokes = doc.createElementNS(icon.namespaceURI, 'path');
+  strokes.setAttribute('d', 'M3 3h10M3 6.5h7M3 10h10M3 13.5h7');
+  strokes.setAttribute('fill', 'none');
+  strokes.setAttribute('stroke', 'currentColor');
+  strokes.setAttribute('stroke-width', '1.6');
+  strokes.setAttribute('stroke-linecap', 'round');
+  icon.append(strokes);
+  const label = doc.createElement('span');
+  label.textContent = 'Transcribir';
+  button.append(icon, label);
   const status = doc.createElement('p');
   status.id = 'transcription-status';
   status.setAttribute('role', 'status');

@@ -48,21 +48,30 @@ try {
         return {top:rect.top,durationBottom:duration.bottom,timeBottom:time.bottom,height:rect.height,
           contained:rect.left>=scope.getBoundingClientRect().left && rect.right<=scope.getBoundingClientRect().right,
           color:getComputedStyle(button).color,bubbleColor:getComputedStyle(scope).color,
-          background:getComputedStyle(button).backgroundColor,hidden:status.hidden};
+          background:getComputedStyle(button).backgroundColor,border:getComputedStyle(button).borderTopColor,
+          fontSize:parseFloat(getComputedStyle(button).fontSize),icon:button.querySelector('svg')?.getAttribute('aria-hidden'),
+          hidden:status.hidden};
       }),control);
       assert.equal(geometries.length,2);
       for(const g of geometries){
         assert.ok(g.top>=Math.max(g.durationBottom,g.timeBottom), JSON.stringify(g));
-        assert.ok(g.contained&&g.height>=24&&g.height<=32);
+        assert.ok(g.contained&&g.height>=30&&g.height<=36);
         assert.equal(g.color,g.bubbleColor);
-        assert.equal(g.background,'rgba(0, 0, 0, 0)');
+        assert.notEqual(g.background,'rgba(0, 0, 0, 0)');
+        assert.notEqual(g.border,'rgba(0, 0, 0, 0)');
+        assert.ok(g.fontSize>=13);
+        assert.equal(g.icon,'true');
         assert.equal(g.hidden,true);
       }
     }
   }
   const action=controls.first().getByRole('button',{name:'Transcribir'});
   assert.equal(await action.getAttribute('aria-expanded'),'false');
-  await action.click();
+  await page.locator('.bubble .native').first().focus();
+  await page.keyboard.press('Tab');
+  assert.equal(await action.evaluate(button => button.matches(':focus-visible')), true);
+  assert.equal(await action.evaluate(button => getComputedStyle(button).outlineStyle), 'solid');
+  await page.keyboard.press('Enter');
   await controls.first().getByRole('status').waitFor();
   assert.match(await controls.first().getByRole('status').innerText(), /Transcripción local pendiente/);
   assert.equal(await action.getAttribute('aria-expanded'),'true');
